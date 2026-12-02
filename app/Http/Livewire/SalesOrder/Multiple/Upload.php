@@ -24,6 +24,7 @@ use App\Services\Ai\AiClient;
 use App\Services\SalesOrderAttachmentService;
 use App\Services\SalesOrderPdfReader;
 use App\Services\SalesOrderService;
+use App\Services\SoTemplateLookup;
 use App\Helpers\UploadDateHelper;
 use Illuminate\Support\Facades\Validator;
 
@@ -284,24 +285,25 @@ class Upload extends Component
             $warnings = $group['meta']['warnings'] ?? [];
 
             foreach ($group['items'] as $sku => $item_data) {
-                $product = Product::where('stock_code', $sku)->first();
+                $sku = (string) $sku;
+                $product = $this->productForSku($sku);
 
                 if ($product) {
-                    $uom_data = [];
+                    // A stock code and the account's own code for it can both appear in one PO, so
+                    // the quantities are added up rather than one line replacing the other.
+                    $service_items[$product->id] ??= ['product' => $product, 'data' => [], 'account_skus' => []];
+
                     foreach ($item_data['uoms'] as $uom => $qty) {
-                        $uom_data[$uom] = [
-                            'quantity' => $qty,
-                        ];
+                        $service_items[$product->id]['data'][$uom]['quantity'] = ($service_items[$product->id]['data'][$uom]['quantity'] ?? 0) + $qty;
                     }
 
-                    $service_items[$product->id] = [
-                        'product' => $product,
-                        'data' => $uom_data
-                    ];
+                    if ($sku !== $product->stock_code && !in_array($sku, $service_items[$product->id]['account_skus'], true)) {
+                        $service_items[$product->id]['account_skus'][] = $sku;
+                    }
                 } else {
                     $warnings[] = [
                         'stock_code' => $sku,
-                        'reason'     => 'SKU not found in the product catalog.',
+                        'reason'     => 'SKU not found in the product catalog or in this account\'s product references.',
                     ];
                 }
             }
@@ -319,12 +321,14 @@ class Upload extends Component
                         foreach ($details['data'] as $uom => $val) {
                             $display_lines[] = [
                                 'sku_code' => $details['stock_code'],
-                                'product' => Product::find($prod_id), // Or optimize this
+                                'account_sku' => implode(', ', $service_items[$prod_id]['account_skus'] ?? []),
+                                'product' => $service_items[$prod_id]['product'] ?? Product::find($prod_id),
                                 'uom' => $uom,
                                 'quantity' => $val['quantity'],
                                 'total' => $val['total'],
                                 'total_less_discount' => $val['discounted'],
-                                'line_discount' => $val['discount']
+                                'line_discount' => $val['discount'],
+                                'discount_source' => $val['discount_source'] ?? null,
                             ];
                         }
                     }
@@ -342,7 +346,6 @@ class Upload extends Component
                 'po_value' => $group['meta']['po_value'],
                 'paf_number' => $group['meta']['paf_number'],
                 'shipping_instruction' => $group['meta']['shipping_instruction'],
-                'discount' => $this->account->discount,
                 'lines' => $display_lines,
                 'warnings' => $warnings,
                 'calculated_data' => $calculated_orders,
@@ -358,6 +361,20 @@ class Upload extends Component
                 $this->err_data[$po_number]['ship_date'] = $data['ship_date_error'];
             }
         }
+    }
+
+    /**
+     * The product a sheet SKU stands for: its stock code, else this account's own code for it
+     * (Maintenance > Account Reference, leading zeros ignored for numbers).
+     */
+    private function productForSku(string $sku): ?Product {
+        if ($sku === '') {
+            return null;
+        }
+
+        $match = app(SoTemplateLookup::class)->product($sku, $sku, [$this->account->id]);
+
+        return empty($match['product_id']) ? null : Product::find($match['product_id']);
     }
 
     public function saveSalesOrder($status, $po_number) {

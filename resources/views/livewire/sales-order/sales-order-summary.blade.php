@@ -34,7 +34,7 @@
                     <br>
                     <b>SHIP DATE:</b> <span>{{$data['ship_date'] ?? '-'}}</span>
                     <br>
-                    <b>DISCOUNT:</b> <span>{{$account->discount->description ?? '-'}}</span>
+                    <b>ACCOUNT DISCOUNT:</b> <span>{{$account->discount->description ?? '-'}}</span>
                     <br>
                     <b>ACCOUNT:</b> <span>{{'['.$account->account_code.'] '.$account->short_name}}</span>
                 </div>
@@ -58,6 +58,7 @@
                             <th class="align-middle p-0 bg-gray" style="position: sticky; top:-1px">UNIT</th>
                             <th class="align-middle p-0 bg-gray" style="position: sticky; top:-1px">QUANTITY</th>
                             <th class="align-middle p-0 bg-gray" style="position: sticky; top:-1px">TOTAL</th>
+                            <th class="align-middle p-0 bg-gray" style="position: sticky; top:-1px">LINE DISCOUNT</th>
                             <th class="align-middle p-0 bg-gray" style="position: sticky; top:-1px">TOTAL LESS DISCOUNT</th>
                         </tr>
                     </thead>
@@ -85,6 +86,9 @@
                                             {{number_format($val['total'] ?? 0, 2)}}
                                         </td>
                                         <td class="text-right align-middle">
+                                            {{$val['discount'] ?? '0'}}
+                                        </td>
+                                        <td class="text-right align-middle">
                                             {{number_format($val['discounted'] ?? 0, 2)}}
                                         </td>
                                     @endforeach
@@ -97,6 +101,7 @@
                             <th colspan="4" class="bg-white" style="position: sticky; bottom:-1px">TOTAL</th>
                             <th class="text-right bg-white" style="position: sticky; bottom:-1px">{{number_format($order_data['total_quantity'] ?? 0)}}</th>
                             <th class="text-right bg-white" style="position: sticky; bottom:-1px">{{number_format($order_data['total'] ?? 0, 2)}}</th>
+                            <th class="bg-white" style="position: sticky; bottom:-1px"></th>
                             <th class="text-right bg-white" style="position: sticky; bottom:-1px">{{number_format($order_data['grand_total'] ?? 0, 2)}}</th>
                         </tr>
                     </tfoot>
@@ -114,8 +119,8 @@
                             <td>{{number_format($order_data['total'] ?? 0, 2)}}</td>
                         </tr>
                         <tr>
-                            <th>DISCOUNT</th>
-                            <td>{{$account->discount->description ?? '-'}}</td>
+                            <th>LINE DISCOUNTS</th>
+                            <td>{{number_format(($order_data['total'] ?? 0) - ($order_data['grand_total'] ?? 0), 2)}}</td>
                         </tr>
                         <tr>
                             <th>TOTAL LESS DISCOUNT</th>

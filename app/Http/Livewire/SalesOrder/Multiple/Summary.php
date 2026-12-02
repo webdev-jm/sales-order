@@ -3,7 +3,6 @@
 namespace App\Http\Livewire\SalesOrder\Multiple;
 
 use Livewire\Component;
-use App\Models\Discount;
 
 class Summary extends Component
 {
@@ -46,6 +45,8 @@ class Summary extends Component
                     $address = implode(', ', array_filter($addressParts, fn($v) => !empty($v)));
                 }
 
+                // Each line already carries its discount (the product's own, else the account's), so
+                // the net amount is the sum of the discounted lines with nothing taken off the total.
                 $total_quantity = 0;
                 $total_amount = 0;
                 $net_amount = 0;
@@ -53,18 +54,6 @@ class Summary extends Component
                     $total_quantity += $line_data['quantity'];
                     $total_amount += $line_data['total'];
                     $net_amount += $line_data['total_less_discount'];
-                }
-
-                // apply acount discount
-                if(!empty($this->logged_account['account']['discount_id'])) {
-                    $discount = Discount::find($this->logged_account['account']['discount_id']);
-                    $discounts = [$discount->discount_1, $discount->discount_2, $discount->discount_3];
-
-                    foreach ($discounts as $discountValue) {
-                        if ($discountValue > 0) {
-                            $net_amount = $net_amount * ((100 - $discountValue) / 100);
-                        }
-                    }
                 }
 
                 $this->po_data[$po_number] = [

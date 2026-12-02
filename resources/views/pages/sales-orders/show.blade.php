@@ -73,7 +73,7 @@
             <b>PO Value:</b> {{number_format($sales_order->po_value, 2)}}<br>
             <b>Order Date:</b> {{$sales_order->order_date}}<br>
             <b>Ship Date:</b> {{$sales_order->ship_date}}<br>
-            <b>Discount:</b> {{$sales_order->account_login->account->discount->description ?? ''}}<br>
+            <b>Account Discount:</b> {{$sales_order->account_login->account->discount->description ?? ''}}<br>
             <b>Account:</b> [{{$sales_order->account_login->account->account_code}}] {{$sales_order->account_login->account->short_name}}
         </div>
 
@@ -118,6 +118,7 @@
                         <th class="align-middle">Unit</th>
                         <th class="align-middle">Quantity</th>
                         <th class="align-middle">Total</th>
+                        <th class="align-middle">Line Discount</th>
                         <th class="align-middle">Total less discount</th>
                     </tr>
                 </thead>
@@ -147,6 +148,12 @@
                             <td>{{$uom->uom}}</td>
                             <td class="text-right">{{$uom->quantity}}</td>
                             <td class="text-right">{{number_format($uom->uom_total, 2)}}</td>
+                            <td class="text-right">
+                                {{$uom->discountLabel()}}
+                                @if(!empty($uom->discount_source))
+                                    <small class="d-block text-muted">{{$uom->discount_source === \App\Services\LineDiscounts::PRODUCT ? 'product discount' : 'account discount'}}</small>
+                                @endif
+                            </td>
                             <td class="text-right">{{number_format($uom->uom_total_less_disc, 2)}}</td>
                         </tr>
                         @endforeach
@@ -157,6 +164,7 @@
                         <th colspan="4">TOTAL</th>
                         <th class="text-right">{{number_format($quantity_total)}}</th>
                         <th class="text-right">{{number_format($sales_total, 2)}}</th>
+                        <th></th>
                         <th class="text-right">{{number_format($sales_total_less_disc, 2)}}</th>
                     </tr>
                 </tfoot>
@@ -176,7 +184,7 @@
                     </tr>
                     <tr>
                         <th>Discount</th>
-                        <td class="text-right">{{$sales_order->account_login->account->discount->description ?? ''}}</td>
+                        <td class="text-right">{{number_format($sales_order->total_sales - $sales_order->grand_total, 2)}}</td>
                     </tr>
                     <tr>
                         <th>Total Less Discount</th>

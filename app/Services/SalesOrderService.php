@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\Discount;
 use App\Models\PriceCode;
 use App\Models\Product;
 use App\Models\SalesOrder;
@@ -27,26 +26,27 @@ class SalesOrderService {
      * determines which unit the selling price is expressed in. We convert the
      * price to stock-UOM before multiplying by quantity so that totals are
      * always in the same unit regardless of which UOM the rep selected.
+     *
+     * Discounts are taken per line (LineDiscounts): the product's own discount for the account, else
+     * the account's discount, else none. 'total' and each product_total stay gross (the PO scan reads
+     * product_total as the unit price); 'grand_total' is the sum of the discounted lines.
      */
     public function calculateOrderTotals($data, $account): array
     {
-        $discount = $account->discount;
-
         $orders = [];
         $total = 0;
+        $grand_total = 0;
         $total_quantity = 0;
         $orders['skipped_items'] = [];
 
         if (!empty($data)) {
-            // $line_discount = Discount::where('discount_code', $account->line_discount_code)
-            //     ->where('company_id', $account->company_id)
-            //     ->first();
-            $line_discount = null;
+            $line_discounts = app(LineDiscounts::class)->for($account, array_keys($data));
 
             $company_name = $account->company->name ?? null;
 
             foreach ($data as $product_id => $details) {
                 $product = $details['product'];
+                $line_discount = $line_discounts[$product->id] ?? ['source' => null, 'steps' => LineDiscounts::none()];
                 $orders['items'][$product_id] = [
                     'stock_code'  => $product->stock_code,
                     'description' => $product->description,
@@ -70,6 +70,7 @@ class SalesOrderService {
                     ->first();
 
                 $product_total    = 0;
+                $product_net      = 0;
                 $product_quantity = 0;
 
                 if (!empty($price_code)) {
@@ -163,37 +164,28 @@ class SalesOrderService {
                             }
                         }
 
-                        // Apply line-level (per-UOM) discount before accumulating product total.
-                        // disabled
-                        $uom_discounted = $uom_total;
-                        if (!empty($line_discount)) {
-                            if ($line_discount->discount_1 > 0) {
-                                $uom_discounted = $uom_discounted * ((100 - $line_discount->discount_1) / 100);
-                            }
-                            if ($line_discount->discount_2 > 0) {
-                                $uom_discounted = $uom_discounted * ((100 - $line_discount->discount_2) / 100);
-                            }
-                            if ($line_discount->discount_3 > 0) {
-                                $uom_discounted = $uom_discounted * ((100 - $line_discount->discount_3) / 100);
-                            }
-                        }
+                        $uom_discounted = LineDiscounts::apply($uom_total, $line_discount['steps']);
 
                         if ($uom_total > 0) {
                             $orders['items'][$product->id]['data'][$uom] = [
-                                'quantity'   => $quantity,
-                                'total'      => $uom_total,
-                                'discount'   => $line_discount->description ?? '0',
-                                'discounted' => $uom_discounted,
+                                'quantity'        => $quantity,
+                                'total'           => $uom_total,
+                                'discount'        => LineDiscounts::label($line_discount['steps']),
+                                'discount_source' => $line_discount['source'],
+                                'discount_steps'  => $line_discount['steps'],
+                                'discounted'      => $uom_discounted,
                             ];
                         }
 
-                        $product_total    += $uom_discounted;
+                        $product_total    += $uom_total;
+                        $product_net      += $uom_discounted;
                         $product_quantity += $quantity;
                     }
                 }
 
                 if ($product_total > 0) {
                     $orders['items'][$product->id]['product_total']    = $product_total;
+                    $orders['items'][$product->id]['product_net']      = $product_net;
                     $orders['items'][$product->id]['product_quantity'] = $product_quantity;
                 } else {
                     unset($orders['items'][$product->id]);
@@ -207,28 +199,14 @@ class SalesOrderService {
                 }
 
                 $total          += $product_total;
+                $grand_total    += $product_net;
                 $total_quantity += $product_quantity;
-            }
-        }
-
-        // Apply inventory (account-level) discount on top of line discounts.
-        $discounted = $total;
-        if (!empty($discount)) {
-            if ($discount->discount_1 > 0) {
-                $discounted = $discounted * ((100 - $discount->discount_1) / 100);
-            }
-            if ($discount->discount_2 > 0) {
-                $discounted = $discounted * ((100 - $discount->discount_2) / 100);
-            }
-            if ($discount->discount_3 > 0) {
-                $discounted = $discounted * ((100 - $discount->discount_3) / 100);
             }
         }
 
         $orders['total_quantity'] = $total_quantity;
         $orders['total']          = $total;
-        $orders['discount_id']    = $discount->id ?? null;
-        $orders['grand_total']    = $discounted;
+        $orders['grand_total']    = $grand_total;
         $orders['po_value']       = '';
 
         return $orders;
@@ -425,7 +403,7 @@ class SalesOrderService {
                 'quantity'               => $data['quantity'],
                 'uom_total'              => $data['total'],
                 'uom_total_less_disc'    => $data['discounted'],
-            ]);
+            ] + SalesOrderProductUom::discountColumns($data));
         }
     }
 

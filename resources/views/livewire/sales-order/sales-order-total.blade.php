@@ -23,8 +23,9 @@
 
                 <div class="col-lg-6">
                     <div class="form-group">
-                        <label>ORDER DISCOUNT</label>
+                        <label>ACCOUNT DISCOUNT</label>
                         <input type="text" class="form-control bg-white" readonly value="{{$discount->description ?? '0'}}">
+                        <small class="text-muted">Taken off each line of a product with no discount of its own.</small>
                     </div>
                 </div>
 
@@ -104,7 +105,12 @@
                                 <td class="text-center align-middle p-0">{{$uom}}</td>
                                 <td class="text-right align-middle p-1">{{number_format($data['quantity'], 2)}}</td>
                                 <td class="text-right align-middle p-1">{{number_format($data['total'], 2)}}</td>
-                                <td class="text-right align-middle p-1">{{$data['discount']}}</td>
+                                <td class="text-right align-middle p-1">
+                                    {{$data['discount'] ?? '0'}}
+                                    @if(!empty($data['discount_source']))
+                                        <small class="d-block text-muted">{{$data['discount_source'] === \App\Services\LineDiscounts::PRODUCT ? 'product discount' : 'account discount'}}</small>
+                                    @endif
+                                </td>
                                 <td class="text-right align-middle p-1">{{number_format($data['discounted'], 2)}}</td>
                             </tr>
                             @endforeach

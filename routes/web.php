@@ -10,7 +10,7 @@ use App\Http\Controllers\{
     PriceCodeController, SalesPersonController, RoleController, SettingController,
     AccountLoginController, ShippingAddressController, SystemLogController, ProfileController,
     OperationProcessController, UserBranchScheduleController, DashboardController, RegionController,
-    ClassificationController, AreaController, AccountProductReferenceController, ReportController,
+    ClassificationController, AreaController, AccountProductReferenceController, AccountProductDiscountController, ReportController,
     OrganizationStructureController, ActivityPlanController, WeeklyActivityReportController, SalesOrderCutOffController,
     CostCenterController, HolidayController,
     SalesmanController, SalesmenLocationController, ChannelOperationController,
@@ -338,6 +338,18 @@ Route::group(['middleware' => 'auth'], function () {
 
         Route::get('reference-account/{id}/edit', [AccountProductReferenceController::class, 'edit'])->name('account-reference.edit')->middleware('permission:account reference edit');
         Route::post('reference-account/{id}', [AccountProductReferenceController::class, 'update'])->name('account-reference.update')->middleware('permission:account reference edit');
+    });
+
+    // ACCOUNT PRODUCT DISCOUNT
+    Route::group(['middleware' => 'permission:account product discount access'], function() {
+        Route::get('product-discount', [AccountProductDiscountController::class, 'index'])->name('account-product-discount.index');
+        Route::get('product-discount/create', [AccountProductDiscountController::class, 'create'])->name('account-product-discount.create')->middleware('permission:account product discount create');
+        Route::post('product-discount', [AccountProductDiscountController::class, 'store'])->name('account-product-discount.store')->middleware('permission:account product discount create');
+
+        Route::post('product-discount/upload', [AccountProductDiscountController::class, 'upload'])->name('account-product-discount.upload')->middleware('permission:account product discount create');
+
+        Route::get('product-discount/{id}/edit', [AccountProductDiscountController::class, 'edit'])->name('account-product-discount.edit')->middleware('permission:account product discount edit');
+        Route::post('product-discount/{id}', [AccountProductDiscountController::class, 'update'])->name('account-product-discount.update')->middleware('permission:account product discount edit');
     });
 
     // SHIP ADDRESS MAPPING

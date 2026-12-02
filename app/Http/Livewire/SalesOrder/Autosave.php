@@ -84,7 +84,7 @@ class Autosave extends Component
                     'quantity' => $data['quantity'],
                     'uom_total' => $data['total'],
                     'uom_total_less_disc' => $data['discounted']
-                ]);
+                ] + SalesOrderProductUom::discountColumns($data));
                 $sales_order_product_uom->save();
             }
         }

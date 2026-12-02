@@ -23,6 +23,7 @@ use App\Models\OperationProcess;
 use App\Models\Region;
 use App\Models\Area;
 use App\Models\AccountProductReference;
+use App\Models\AccountProductDiscount;
 use App\Models\CostCenter;
 use App\Models\ActivityPlan;
 use App\Models\OrganizationStructure;
@@ -71,6 +72,7 @@ class ConfirmDelete extends Component
         'Region'                  => ['model' => Region::class, 'permission' => 'region delete', 'route' => '/region'],
         'Area'                    => ['model' => Area::class, 'permission' => 'area delete', 'route' => '/area'],
         'AccountProductReference' => ['model' => AccountProductReference::class, 'permission' => 'account reference delete', 'route' => '/reference-account'],
+        'AccountProductDiscount'  => ['model' => AccountProductDiscount::class, 'permission' => 'account product discount delete', 'route' => '/product-discount'],
         'CostCenter'              => ['model' => CostCenter::class, 'permission' => 'cost center delete', 'route' => '/cost-center'],
         'ActivityPlan'            => ['model' => ActivityPlan::class, 'permission' => 'mcp delete', 'route' => '/mcp'],
         'OrganizationStructure'   => ['model' => OrganizationStructure::class, 'permission' => 'organizational structure access', 'route' => '/organizational-structure'],
@@ -183,6 +185,7 @@ class ConfirmDelete extends Component
             'Region' => 'region '.$model->region_name,
             'Area' => 'area '.$model->area_name,
             'AccountProductReference' => 'product reference '.$model->account_reference,
+            'AccountProductDiscount' => 'product discount ['.($model->account->account_code ?? '-').'] '.($model->product->stock_code ?? '-'),
             'CostCenter' => 'cost center '.$model->cost_center,
             'ActivityPlan' => 'activity plan '.$model->year,
             'OrganizationStructure' => 'Org structure '.($model->job_title->job_title ?? '-'),

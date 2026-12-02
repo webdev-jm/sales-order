@@ -520,6 +520,7 @@ return [
                 'operation process access',
                 'brand access',
                 'account reference access',
+                'account product discount access',
                 'ship address mapping access',
                 'branch address access',
                 'region access',
@@ -529,6 +530,13 @@ return [
                 'holiday access',
             ],
             'submenu' => [
+                [
+                    'text'   => 'Account Product Discounts',
+                    'url'    => '/product-discount',
+                    'icon'   => 'fas fa-fw fa-percent',
+                    'can'    => 'account product discount access',
+                    'active' => ['product-discount*'],
+                ],
                 [
                     'text'   => 'Account Reference',
                     'url'    => '/reference-account',

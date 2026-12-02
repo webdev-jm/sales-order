@@ -205,7 +205,7 @@
                                 @else
                                     <b>Ship Date:</b> {{$data['ship_date']}}<br>
                                 @endif
-                                <b>Discount:</b> {{$account->discount->description ?? ''}}<br>
+                                <b>Account Discount:</b> {{$account->discount->description ?? 'none'}}<br>
                                 <b>Account:</b> [{{$account->account_code}}] {{$account->short_name}}
                             </div>
 
@@ -250,6 +250,7 @@
                                             <th class="align-middle">Unit</th>
                                             <th class="align-middle">Quantity</th>
                                             <th class="align-middle">Total</th>
+                                            <th class="align-middle">Line Discount</th>
                                             <th class="align-middle">Total less discount</th>
                                         </tr>
                                     </thead>
@@ -266,7 +267,12 @@
                                             @endphp
                                             <tr wire:key="val-{{ $key }}">
                                                 <td class="align-middle text-center">{{$num}}</td>
-                                                <td class="align-middle">{{$val['sku_code']}}</td>
+                                                <td class="align-middle">
+                                                    {{$val['sku_code']}}
+                                                    @if(!empty($val['account_sku']))
+                                                        <small class="d-block text-muted" title="The code on the PO, found in this account's product references">account SKU {{$val['account_sku']}}</small>
+                                                    @endif
+                                                </td>
                                                 @if(!empty($val['product']))
                                                     <td class="align-middle">{{$val['product']['description']}} [{{$val['product']['size']}}]</td>
                                                 @else
@@ -277,6 +283,12 @@
                                                 <td>{{$val['uom']}}</td>
                                                 <td class="text-right">{{$val['quantity']}}</td>
                                                 <td class="text-right">{{number_format($val['total'], 2)}}</td>
+                                                <td class="text-right">
+                                                    {{$val['line_discount'] ?? '0'}}
+                                                    @if(!empty($val['discount_source']))
+                                                        <small class="d-block text-muted">{{$val['discount_source'] === \App\Services\LineDiscounts::PRODUCT ? 'product discount' : 'account discount'}}</small>
+                                                    @endif
+                                                </td>
                                                 <td class="text-right">{{number_format($val['total_less_discount'], 2)}}</td>
                                             </tr>
                                             @php
@@ -291,6 +303,7 @@
                                             <th colspan="4">TOTAL</th>
                                             <th class="text-right">{{number_format($quantity_total)}}</th>
                                             <th class="text-right">{{number_format($sales_total, 2)}}</th>
+                                            <th></th>
                                             <th class="text-right">{{number_format($sales_total_less_disc, 2)}}</th>
                                         </tr>
                                     </tfoot>
@@ -308,24 +321,12 @@
                                             <td class="text-right">{{number_format($sales_total, 2)}}</td>
                                         </tr>
                                         <tr>
-                                            <th>Discount</th>
-                                            <td class="text-right">{{$account->discount->description ?? ''}}</td>
+                                            <th>Line Discounts</th>
+                                            <td class="text-right">{{number_format($sales_total - $sales_total_less_disc, 2)}}</td>
                                         </tr>
                                         <tr>
-                                            @php
-                                                $discounted_total = $sales_total;
-                                                if(!empty($data['discount'])) {
-                                                    $discounts = [$data['discount']['discount_1'], $data['discount']['discount_2'], $data['discount']['discount_3']];
-
-                                                    foreach ($discounts as $discountValue) {
-                                                        if ($discountValue > 0) {
-                                                            $discounted_total = $discounted_total * ((100 - $discountValue) / 100);
-                                                        }
-                                                    }
-                                                }
-                                            @endphp
                                             <th>Total Less Discount</th>
-                                            <td class="text-right">{{number_format($discounted_total, 2)}}</td>
+                                            <td class="text-right">{{number_format($sales_total_less_disc, 2)}}</td>
                                         </tr>
                                     </table>
                                 </div>

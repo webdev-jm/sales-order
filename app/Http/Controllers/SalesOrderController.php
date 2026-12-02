@@ -27,6 +27,7 @@ use App\Exceptions\AiUnavailableException;
 use App\Models\SalesOrderAttachment;
 use App\Services\AccountLoginResolver;
 use App\Services\Ai\AiClient;
+use App\Services\LineDiscounts;
 use App\Services\SalesOrderAttachmentService;
 use App\Services\SalesOrderPdfReader;
 use App\Services\SalesOrderScanHandoff;
@@ -687,15 +688,24 @@ class SalesOrderController extends Controller
                 'size'        => $product->size,
             ];
 
+            $product_net = 0;
+
             foreach ($order_product->product_uoms as $uom) {
+                $steps = LineDiscounts::steps($uom->discount_1, $uom->discount_2, $uom->discount_3);
+
                 $order_data['items'][$order_product->product_id]['data'][$uom->uom] = [
-                    'quantity'   => $uom->quantity,
-                    'total'      => $uom->uom_total,
-                    'discount'   => 0,
-                    'discounted' => $uom->uom_total_less_disc,
+                    'quantity'        => $uom->quantity,
+                    'total'           => $uom->uom_total,
+                    'discount'        => LineDiscounts::label($steps),
+                    'discount_source' => $uom->discount_source,
+                    'discount_steps'  => $steps,
+                    'discounted'      => $uom->uom_total_less_disc,
                 ];
+
+                $product_net += (float) $uom->uom_total_less_disc;
             }
 
+            $order_data['items'][$order_product->product_id]['product_net']      = $product_net;
             $order_data['items'][$order_product->product_id]['product_total']    = $order_product->total_sales;
             $order_data['items'][$order_product->product_id]['product_quantity'] = $order_product->total_quantity;
         }

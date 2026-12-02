@@ -108,6 +108,12 @@ class PermissionSeeder extends Seeder
                 'account reference edit'    => 'access to edit account reference',
                 'account reference delete'  => 'access to delete account reference',
             ],
+            'Account Product Discount' => [
+                'account product discount access' => 'access to account product discount module',
+                'account product discount create' => 'access to create and upload account product discounts',
+                'account product discount edit'   => 'access to edit account product discounts',
+                'account product discount delete' => 'access to delete account product discounts',
+            ],
             'Shipping Address' => [
                 'shipping address access'   => 'access to shipping address module',
                 'shipping address create'   => 'access to create shipping address',

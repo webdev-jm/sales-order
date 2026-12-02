@@ -82,6 +82,10 @@ class Account extends Model
         return $this->hasMany('App\Models\AccountProductReference');
     }
 
+    public function product_discounts(): \Illuminate\Database\Eloquent\Relations\HasMany {
+        return $this->hasMany(AccountProductDiscount::class);
+    }
+
     public function scopeAccountSearch($query, $search, $limit) {
         if($search != '') {
             $accounts = $query->orderBy('id', 'DESC')
